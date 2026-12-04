@@ -31,10 +31,11 @@ dyad_sync_results = pd.DataFrame(columns=[
     "session_duration_seconds", "p1_blink_rate_per_min", "p2_blink_rate_per_min",
     "p1_gaze_mismatch_frames", "p1_gaze_mismatch_percent",
     "p2_gaze_mismatch_frames", "p2_gaze_mismatch_percent",
+    "blink_openness_threshold",
 ])
 
 # blink detection params (same conventions as the previous pipeline)
-blink_openness_threshold = 0.8
+blink_openness_threshold = 0.3
 min_blink_ms = 100.0
 max_blink_ms = 500.0
 # collision window in +/− seconds around the reference onset
@@ -223,6 +224,7 @@ def compute_dyad_sync_stats(dyads):
             "p1_blink_rate_per_min": p1_rate, "p2_blink_rate_per_min": p2_rate,
             "p1_gaze_mismatch_frames": p1_gaze_frames, "p1_gaze_mismatch_percent": p1_gaze_percent,
             "p2_gaze_mismatch_frames": p2_gaze_frames, "p2_gaze_mismatch_percent": p2_gaze_percent,
+            "blink_openness_threshold": blink_openness_threshold,
         })
 
     global dyad_sync_results
@@ -247,6 +249,49 @@ if __name__ == "__main__":
     avg_gaze_mismatch_frames = np.average([results['p1_gaze_mismatch_frames'].mean(), results['p2_gaze_mismatch_frames'].mean()])
     avg_gaze_mismatch_percent = np.average([results['p1_gaze_mismatch_percent'].mean(), results['p2_gaze_mismatch_percent'].mean()])
     sum_sessions_mins = results['session_duration_seconds'].sum() / 60
+
+    # standard deviations across dyads for the same metrics (NaN if only one dyad)
+    std_count_sync_blink = results['count_sync_blinks'].std()
+    std_percent_sync_blinks = results['percent_sync_blinks'].std()
+    std_blink_duration_ms = np.average([results['p1_mean_blink_duration_ms'].std(), results['p2_mean_blink_duration_ms'].std()])
+    std_blink_rate_per_min = np.average([results['p1_blink_rate_per_min'].std(), results['p2_blink_rate_per_min'].std()])
+    std_session_duration_seconds = results['session_duration_seconds'].std()
+    std_gaze_mismatch_frames = np.average([results['p1_gaze_mismatch_frames'].std(), results['p2_gaze_mismatch_frames'].std()])
+    std_gaze_mismatch_percent = np.average([results['p1_gaze_mismatch_percent'].std(), results['p2_gaze_mismatch_percent'].std()])
+
+    # min/max across dyads for the same metrics (participant metrics combine P1 and P2 values)
+    min_count_sync_blink = results['count_sync_blinks'].min()
+    max_count_sync_blink = results['count_sync_blinks'].max()
+    min_percent_sync_blinks = results['percent_sync_blinks'].min()
+    max_percent_sync_blinks = results['percent_sync_blinks'].max()
+    min_blink_duration_ms = min(results['p1_mean_blink_duration_ms'].min(), results['p2_mean_blink_duration_ms'].min())
+    max_blink_duration_ms = max(results['p1_mean_blink_duration_ms'].max(), results['p2_mean_blink_duration_ms'].max())
+    min_blink_rate_per_min = min(results['p1_blink_rate_per_min'].min(), results['p2_blink_rate_per_min'].min())
+    max_blink_rate_per_min = max(results['p1_blink_rate_per_min'].max(), results['p2_blink_rate_per_min'].max())
+    min_session_duration_seconds = results['session_duration_seconds'].min()
+    max_session_duration_seconds = results['session_duration_seconds'].max()
+    min_gaze_mismatch_frames = min(results['p1_gaze_mismatch_frames'].min(), results['p2_gaze_mismatch_frames'].min())
+    max_gaze_mismatch_frames = max(results['p1_gaze_mismatch_frames'].max(), results['p2_gaze_mismatch_frames'].max())
+    min_gaze_mismatch_percent = min(results['p1_gaze_mismatch_percent'].min(), results['p2_gaze_mismatch_percent'].min())
+    max_gaze_mismatch_percent = max(results['p1_gaze_mismatch_percent'].max(), results['p2_gaze_mismatch_percent'].max())
+
+    # stats of the per-dyad averages (P1 and P2 combined per dyad, then across dyads)
+    dyad_avg_blink_duration_ms = (results['p1_mean_blink_duration_ms'] + results['p2_mean_blink_duration_ms']) / 2
+    dyad_avg_blink_rate_per_min = (results['p1_blink_rate_per_min'] + results['p2_blink_rate_per_min']) / 2
+    dyad_avg_gaze_mismatch_frames = (results['p1_gaze_mismatch_frames'] + results['p2_gaze_mismatch_frames']) / 2
+    dyad_avg_gaze_mismatch_percent = (results['p1_gaze_mismatch_percent'] + results['p2_gaze_mismatch_percent']) / 2
+    min_avg_blink_duration_ms = dyad_avg_blink_duration_ms.min()
+    max_avg_blink_duration_ms = dyad_avg_blink_duration_ms.max()
+    std_avg_blink_duration_ms = dyad_avg_blink_duration_ms.std()
+    min_avg_blink_rate_per_min = dyad_avg_blink_rate_per_min.min()
+    max_avg_blink_rate_per_min = dyad_avg_blink_rate_per_min.max()
+    std_avg_blink_rate_per_min = dyad_avg_blink_rate_per_min.std()
+    min_avg_gaze_mismatch_frames = dyad_avg_gaze_mismatch_frames.min()
+    max_avg_gaze_mismatch_frames = dyad_avg_gaze_mismatch_frames.max()
+    std_avg_gaze_mismatch_frames = dyad_avg_gaze_mismatch_frames.std()
+    min_avg_gaze_mismatch_percent = dyad_avg_gaze_mismatch_percent.min()
+    max_avg_gaze_mismatch_percent = dyad_avg_gaze_mismatch_percent.max()
+    std_avg_gaze_mismatch_percent = dyad_avg_gaze_mismatch_percent.std()
     summary = pd.DataFrame([{
         'avg_count_sync_blink':       avg_count_sync_blink,
         'avg_percent_sync_blinks':    avg_percent_sync_blinks,
@@ -256,6 +301,40 @@ if __name__ == "__main__":
         'sum_sessions_mins':          sum_sessions_mins,
         'avg_gaze_mismatch_frames':   avg_gaze_mismatch_frames,
         'avg_gaze_mismatch_percent':  avg_gaze_mismatch_percent,
+        'std_count_sync_blink':       std_count_sync_blink,
+        'std_percent_sync_blinks':    std_percent_sync_blinks,
+        'std_blink_duration_ms':      std_blink_duration_ms,
+        'std_blink_rate_per_min':     std_blink_rate_per_min,
+        'std_session_duration_sec':   std_session_duration_seconds,
+        'std_gaze_mismatch_frames':   std_gaze_mismatch_frames,
+        'std_gaze_mismatch_percent':  std_gaze_mismatch_percent,
+        'min_count_sync_blink':       min_count_sync_blink,
+        'max_count_sync_blink':       max_count_sync_blink,
+        'min_percent_sync_blinks':    min_percent_sync_blinks,
+        'max_percent_sync_blinks':    max_percent_sync_blinks,
+        'min_blink_duration_ms':      min_blink_duration_ms,
+        'max_blink_duration_ms':      max_blink_duration_ms,
+        'min_blink_rate_per_min':     min_blink_rate_per_min,
+        'max_blink_rate_per_min':     max_blink_rate_per_min,
+        'min_session_duration_sec':   min_session_duration_seconds,
+        'max_session_duration_sec':   max_session_duration_seconds,
+        'min_gaze_mismatch_frames':   min_gaze_mismatch_frames,
+        'max_gaze_mismatch_frames':   max_gaze_mismatch_frames,
+        'min_gaze_mismatch_percent':  min_gaze_mismatch_percent,
+        'max_gaze_mismatch_percent':  max_gaze_mismatch_percent,
+        'min_avg_blink_duration_ms':      min_avg_blink_duration_ms,
+        'max_avg_blink_duration_ms':      max_avg_blink_duration_ms,
+        'std_avg_blink_duration_ms':      std_avg_blink_duration_ms,
+        'min_avg_blink_rate_per_min':     min_avg_blink_rate_per_min,
+        'max_avg_blink_rate_per_min':     max_avg_blink_rate_per_min,
+        'std_avg_blink_rate_per_min':     std_avg_blink_rate_per_min,
+        'min_avg_gaze_mismatch_frames':   min_avg_gaze_mismatch_frames,
+        'max_avg_gaze_mismatch_frames':   max_avg_gaze_mismatch_frames,
+        'std_avg_gaze_mismatch_frames':   std_avg_gaze_mismatch_frames,
+        'min_avg_gaze_mismatch_percent':  min_avg_gaze_mismatch_percent,
+        'max_avg_gaze_mismatch_percent':  max_avg_gaze_mismatch_percent,
+        'std_avg_gaze_mismatch_percent':  std_avg_gaze_mismatch_percent,
+        'blink_openness_threshold':   blink_openness_threshold,
     }])
     summary.to_csv(os.path.join(out_dir, f"{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_dyads_retreat_blinks_features_summary.csv"), index=False)
 
