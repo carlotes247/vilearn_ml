@@ -1,8 +1,49 @@
 # August 20, 2026 - Script for checking TE stats from Tobi's feature set for IUI 2026 paper submission
 import pandas as pd
 import os
+import matplotlib.pyplot as plt
+
+def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_dir: str = None):
+    """Plot the distribution of TE window values before binarisation."""
+    te_values = df['TE'].dropna()
+
+    te_median = df['TE'].median()
+    te_mean = df['TE'].mean()
+    te_std = df['TE'].std()
+    n = len(te_values)
+    sem = te_std / (n ** 0.5)
+    se_median = 1.253 * te_std / (n ** 0.5)
+
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.hist(te_values, bins=100, color='steelblue', edgecolor='black')
+    ln_med = ax.axvline(te_median, color='green', linestyle='--')
+    ln_mean = ax.axvline(te_mean, color='purple', linestyle='-.')
+    ln_thr = ax.axvline(0.5, color='orange', linestyle=':')
+    ax.set_title('TE Window Distribution')
+    ax.set_xlabel('TE value')
+    ax.set_ylabel('Count')
+
+    # Legend with lines and summary stats
+    ax.legend([ln_med, ln_mean, ln_thr],
+              [f'Median = {te_median:.3f} (±{se_median:.4f})',
+               f'Mean = {te_mean:.3f} (±{sem:.4f})',
+               'Threshold = 0.5'])
+
+    plt.tight_layout()
+
+    if save_to_disk and output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+        out_path = os.path.join(output_dir, 'te_distribution.png')
+        plt.savefig(out_path, dpi=150)
+        print(f"TE distribution plot saved to {out_path}")
+
+    plt.show()
+
 
 def access_te_stats(df: pd.DataFrame):
+    # Plot TE window distribution before binarisation
+    plot_te_distribution(df, save_to_disk=False, output_dir='stats_tests/output')
+
     # Access the 'TE' column from the DataFrame
     te_column = df['TE']
 
