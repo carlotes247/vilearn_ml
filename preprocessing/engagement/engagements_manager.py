@@ -251,7 +251,8 @@ class EngagementsManager:
         return df_interrater_reliability_data
 
     def __get_groups_floorlevel(self):
-        df_details_floorlevel = pd.read_csv('..\..\data\group_names_with_time_floorlevel.csv', sep=';')
+        # df_details_floorlevel = pd.read_csv('..\..\data\group_names_with_time_floorlevel.csv', sep=';')
+        df_details_floorlevel = pd.read_csv(os.path.join(os.getcwd(), 'data', 'group_names_with_time_floorlevel.csv'), sep=';')
         groups_floorlevel = df_details_floorlevel['Group_Name'].to_list()
         self.groups_floorlevel = groups_floorlevel
 
@@ -272,5 +273,5 @@ class EngagementsManager:
 if __name__ == "__main__":    
     mngr_aux: EngagementsManager = EngagementsManager(save_to_disk=False, load_from_disk=False, floor_level=True, discretised_data = True)
     mngr_aux.calculate_discrete_TE_stats(save_to_disk=False, use_2pass=True)
-    mngr_aux.calculate_interrater_reliability(save_to_disk=True, use_2pass=False, use_interaction_time=True)
+    mngr_aux.calculate_interrater_reliability(save_to_disk=False, use_2pass=False, use_interaction_time=True)
     print("done")
