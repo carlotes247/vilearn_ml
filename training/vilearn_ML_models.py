@@ -47,17 +47,17 @@ class VilearnMLModels:
                 'estimator': dummy.DummyClassifier(strategy='uniform'),
                 'params': {}
             },
-            "Nearest Neighbors Test": {
-                'estimator': neighbors.KNeighborsClassifier(),
-                'params': {
-                    'n_neighbors': np.arange(1, 3, 1),
-                    'weights': ['uniform', 'distance']
-                }
-            },
+            # "Nearest Neighbors Test": {
+            #     'estimator': neighbors.KNeighborsClassifier(),
+            #     'params': {
+            #         'n_neighbors': np.arange(1, 3, 1),
+            #         'weights': ['uniform', 'distance']
+            #     }
+            # },
             "Nearest Neighbors": {
                 'estimator': neighbors.KNeighborsClassifier(),
                 'params': {
-                    'n_neighbors': np.arange(1, 100, 1),
+                    'n_neighbors': np.arange(1, 150, 1),
                     'weights': ['uniform', 'distance']
                 }
             },
