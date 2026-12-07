@@ -2,6 +2,7 @@
 import pandas as pd
 import os
 import matplotlib.pyplot as plt
+import numpy as np
 
 def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_dir: str = None):
     """Plot the distribution of TE window values before binarisation."""
@@ -14,28 +15,59 @@ def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_di
     sem = te_std / (n ** 0.5)
     se_median = 1.253 * te_std / (n ** 0.5)
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.hist(te_values, bins=100, color='steelblue', edgecolor='black')
-    ln_med = ax.axvline(te_median, color='green', linestyle='--')
-    ln_mean = ax.axvline(te_mean, color='purple', linestyle='-.')
-    ln_thr = ax.axvline(0.5, color='orange', linestyle=':')
-    ax.set_title('TE Window Distribution')
-    ax.set_xlabel('TE value')
-    ax.set_ylabel('Count')
+    # ---- Figure 1: Histogram ----
+    fig_h, ax_h = plt.subplots(figsize=(8, 5))
+    ln_hist = ax_h.hist(te_values, bins=100, color='steelblue', edgecolor='black')
+    counts, bin_edges, _ = ln_hist
+    bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
+    ln_med = ax_h.axvline(te_median, color='green', linestyle='--')
+    ln_mean = ax_h.axvline(te_mean, color='purple', linestyle='-.')
+    ln_thr = ax_h.axvline(0.5, color='orange', linestyle=':')
+    ax_h.set_title('TE Window Distribution — Histogram')
+    ax_h.set_xlabel('TE value')
+    ax_h.set_ylabel('Count')
+    ln_total = plt.Line2D([0], [0], color='gray', label=f'Total windows = {n}')
+    ax_h.legend([ln_med, ln_mean, ln_thr, ln_total],
+               [f'Median = {te_median:.3f} (±{se_median:.4f})',
+                f'Mean = {te_mean:.3f} (±{sem:.4f})',
+                'Threshold = 0.5',
+                f'Total windows = {n}'])
+    plt.tight_layout()
 
-    # Legend with lines and summary stats
-    ax.legend([ln_med, ln_mean, ln_thr],
-              [f'Median = {te_median:.3f} (±{se_median:.4f})',
-               f'Mean = {te_mean:.3f} (±{sem:.4f})',
-               'Threshold = 0.5'])
-
+    # ---- Figure 2: Scatter plot — windows grouped by TE value bins (x = bin center, y = window count) ----
+    bin_edges = np.arange(0.0, 1.0, 0.01)
+    bin_edges = np.append(bin_edges, 1.0)  # 0.01 does not divide 1.0 exactly, so force the last edge to 1.0
+    bin_counts = np.histogram(te_values, bins=bin_edges)[0]
+    bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
+    # Assign each window to its 0.01-wide bin so its y value is that bin's window count
+    bin_index = np.digitize(te_values, bin_edges, right=True) - 1
+    bin_index = np.clip(bin_index, 0, len(bin_edges) - 2)
+    window_bin_counts = bin_counts[bin_index]
+    fig_s, ax_s = plt.subplots(figsize=(10, 4))
+    ax_s.scatter(te_values, window_bin_counts, s=10, alpha=0.6, color='steelblue', edgecolor='black', zorder=3)
+    ax_s.axvline(te_median, color='green', linestyle='--', label=f'Median = {te_median:.3f}')
+    ax_s.axvline(te_mean, color='purple', linestyle='-.', label=f'Mean = {te_mean:.3f}')
+    ax_s.axvline(0.5, color='orange', linestyle=':', label='Threshold = 0.5')
+    ax_s.set_title('TE Window Values — Scatter (x = TE value, y = bin window count)')
+    ax_s.set_xlabel('TE value')
+    ax_s.set_ylabel("Number of windows in that TE value's bin")
+    # Tick at every 0.01 increment to match the bin width
+    tick_positions = np.arange(0.0, 1.0 + 0.01 / 2, 0.01)
+    ax_s.set_xticks(tick_positions)
+    ax_s.set_xticklabels([f'{v:.2f}' for v in tick_positions], rotation=90, fontsize=6)
+    ln_s_total = plt.Line2D([0], [0], color='gray')
+    handles, labels = ax_s.get_legend_handles_labels()
+    ax_s.legend(handles + [ln_s_total], labels + [f'Total windows = {n}'])
     plt.tight_layout()
 
     if save_to_disk and output_dir:
         os.makedirs(output_dir, exist_ok=True)
-        out_path = os.path.join(output_dir, 'te_distribution.png')
-        plt.savefig(out_path, dpi=150)
-        print(f"TE distribution plot saved to {out_path}")
+        fig_h_path = os.path.join(output_dir, 'te_histogram.png')
+        fig_h.savefig(fig_h_path, dpi=150)
+        print(f"TE histogram saved to {fig_h_path}")
+        fig_s_path = os.path.join(output_dir, 'te_scatter.png')
+        fig_s.savefig(fig_s_path, dpi=150)
+        print(f"TE scatter plot saved to {fig_s_path}")
 
     plt.show()
 
