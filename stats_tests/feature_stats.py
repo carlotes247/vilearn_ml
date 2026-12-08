@@ -22,6 +22,7 @@ def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_di
     bin_edges_h = np.arange(0.0, 1.0, plot_increments)
     bin_edges_h = np.append(bin_edges_h, 1.0)
     ln_hist = ax_h.hist(te_values, bins=bin_edges_h, color='steelblue', edgecolor='black')
+    ax_h.set_ylim(bottom=0)
     counts, bin_edges, _ = ln_hist
     bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
     ln_med = ax_h.axvline(te_median, color='green', linestyle='--')
@@ -49,14 +50,15 @@ def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_di
     window_bin_counts = bin_counts[bin_index]
     fig_s, ax_s = plt.subplots(figsize=(10, 4))
     ax_s.scatter(te_values, window_bin_counts, s=10, alpha=0.6, color='steelblue', edgecolor='black', zorder=3)
+    ax_s.set_ylim(bottom=0)
     ax_s.axvline(te_median, color='green', linestyle='--', label=f'Median = {te_median:.3f}')
     ax_s.axvline(te_mean, color='purple', linestyle='-.', label=f'Mean = {te_mean:.3f}')
     ax_s.axvline(0.5, color='orange', linestyle=':', label='Threshold = 0.5')
     ax_s.set_title('TE Window Values — Scatter (x = TE value, y = bin window count)')
     ax_s.set_xlabel('TE value')
     ax_s.set_ylabel("Number of windows in that TE value's bin")
-    # Tick at every 0.01 increment to match the bin width
-    tick_positions = np.arange(0.0, 1.0 + 0.01 / 2, 0.01)
+    # Tick at every 0.01 increment (rounded for readability) to show bin edges
+    tick_positions = np.arange(0.0, 1.0 + plot_increments / 2, 0.01)
     ax_s.set_xticks(tick_positions)
     ax_s.set_xticklabels([f'{v:.2f}' for v in tick_positions], rotation=90, fontsize=6)
     ln_s_total = plt.Line2D([0], [0], color='gray')
