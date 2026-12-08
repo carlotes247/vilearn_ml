@@ -15,7 +15,7 @@ def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_di
     sem = te_std / (n ** 0.5)
     se_median = 1.253 * te_std / (n ** 0.5)
 
-    plot_increments = 0.008 # this value seems nice to display, but we can use anything else
+    plot_increments = 0.005 # this value seems nice to display, but we can use anything else
 
     # ---- Figure 1: Histogram ----
     fig_h, ax_h = plt.subplots(figsize=(8, 5))
@@ -26,12 +26,33 @@ def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_di
     counts, bin_edges, _ = ln_hist
     bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
     ln_med = ax_h.axvline(te_median, color='green', linestyle='--')
+    med_count_high = np.sum(te_values >= te_median)
+    med_count_low = np.sum(te_values < te_median)
     ln_mean = ax_h.axvline(te_mean, color='purple', linestyle='-.')
+    mean_count_high = np.sum(te_values >= te_mean)
+    mean_count_low = np.sum(te_values < te_mean)
     ln_thr = ax_h.axvline(0.5, color='orange', linestyle=':')
+    thr_count_high = np.sum(te_values >= 0.5)
+    thr_count_low = np.sum(te_values < 0.5)
+    
+    # Add text labels showing window counts near the top of each threshold line.
+    # y is anchored just below the tallest bin (in count/data coords) and va='bottom'
+    # places the text above that point so it sits high on the vertical lines.
+    top_count = counts.max()
+    ax_h.text(te_median + 0.001, top_count * 0.95, f'{med_count_high} High\n{med_count_low} Low', 
+              ha='left', va='bottom', color='green', fontsize=9)
+    ax_h.text(te_mean + 0.001, top_count * 0.95, f'{mean_count_high} High\n{mean_count_low} Low', 
+              ha='left', va='bottom', color='purple', fontsize=9)
+    ax_h.text(0.5 + 0.001, top_count * 0.95, f'{thr_count_high} High\n{thr_count_low} Low', 
+              ha='left', va='bottom', color='orange', fontsize=9)
+    
+    # Set title and labels for histogram
     ax_h.set_title('TE Window Distribution — Histogram')
     ax_h.set_xlabel('TE value')
     ax_h.set_ylabel('Count')
     ln_total = plt.Line2D([0], [0], color='gray', label=f'Total windows = {n}')
+    
+    # Create legend with stats for the colored lines and total - position in upper left
     ax_h.legend([ln_med, ln_mean, ln_thr, ln_total],
                [f'Median = {te_median:.3f} (±{se_median:.4f})',
                 f'Mean = {te_mean:.3f} (±{sem:.4f})',
@@ -54,6 +75,14 @@ def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_di
     ax_s.axvline(te_median, color='green', linestyle='--', label=f'Median = {te_median:.3f}')
     ax_s.axvline(te_mean, color='purple', linestyle='-.', label=f'Mean = {te_mean:.3f}')
     ax_s.axvline(0.5, color='orange', linestyle=':', label='Threshold = 0.5')
+    # Show the same high/low window counts on the scatter plot's threshold lines as the histogram
+    top_count_s = window_bin_counts.max()
+    ax_s.text(te_median + 0.001, top_count_s * 0.95, f'{med_count_high} High\n{med_count_low} Low',
+              ha='left', va='bottom', color='green', fontsize=9)
+    ax_s.text(te_mean + 0.001, top_count_s * 0.95, f'{mean_count_high} High\n{mean_count_low} Low',
+              ha='left', va='bottom', color='purple', fontsize=9)
+    ax_s.text(0.5 + 0.001, top_count_s * 0.95, f'{thr_count_high} High\n{thr_count_low} Low',
+              ha='left', va='bottom', color='orange', fontsize=9)
     ax_s.set_title('TE Window Values — Scatter (x = TE value, y = bin window count)')
     ax_s.set_xlabel('TE value')
     ax_s.set_ylabel("Number of windows in that TE value's bin")
