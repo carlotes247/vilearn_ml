@@ -15,9 +15,13 @@ def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_di
     sem = te_std / (n ** 0.5)
     se_median = 1.253 * te_std / (n ** 0.5)
 
+    plot_increments = 0.008 # this value seems nice to display, but we can use anything else
+
     # ---- Figure 1: Histogram ----
     fig_h, ax_h = plt.subplots(figsize=(8, 5))
-    ln_hist = ax_h.hist(te_values, bins=100, color='steelblue', edgecolor='black')
+    bin_edges_h = np.arange(0.0, 1.0, plot_increments)
+    bin_edges_h = np.append(bin_edges_h, 1.0)
+    ln_hist = ax_h.hist(te_values, bins=bin_edges_h, color='steelblue', edgecolor='black')
     counts, bin_edges, _ = ln_hist
     bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
     ln_med = ax_h.axvline(te_median, color='green', linestyle='--')
@@ -35,8 +39,8 @@ def plot_te_distribution(df: pd.DataFrame, save_to_disk: bool = False, output_di
     plt.tight_layout()
 
     # ---- Figure 2: Scatter plot — windows grouped by TE value bins (x = bin center, y = window count) ----
-    bin_edges = np.arange(0.0, 1.0, 0.01)
-    bin_edges = np.append(bin_edges, 1.0)  # 0.01 does not divide 1.0 exactly, so force the last edge to 1.0
+    bin_edges = np.arange(0.0, 1.0, plot_increments)
+    bin_edges = np.append(bin_edges, 1.0)  # append 1.0 to ensure upper bound is included
     bin_counts = np.histogram(te_values, bins=bin_edges)[0]
     bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
     # Assign each window to its 0.01-wide bin so its y value is that bin's window count
